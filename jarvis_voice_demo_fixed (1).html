@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07152d">
+<title>JARVIS Voice Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 28%,#123b67,#07152d 60%,#030914);color:#eaf7ff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:20px}
+main{width:min(100%,440px);text-align:center}.tag{letter-spacing:4px;color:#79d9ff;font-size:12px}.orb{width:150px;height:150px;border-radius:50%;margin:25px auto;background:radial-gradient(circle,#d9faff 0 3%,#42cfff 8%,#0875b7 32%,#06294c 62%,transparent 70%);box-shadow:0 0 25px #1bbcff,0 0 65px #087cc5,inset 0 0 28px #8ceaff;animation:pulse 2.5s infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}h1{font-size:30px;letter-spacing:6px;margin:0}.status{color:#9ac7df;min-height:24px;margin:12px 0}
+button{border:1px solid #5acfff;background:#0b3457;color:white;border-radius:28px;padding:13px 18px;font-size:15px;margin:5px;min-width:135px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #398bb8;background:#071d35;color:white;font-size:16px;margin-top:16px}
+.reply{background:#0a2440;border:1px solid #1d6b98;border-radius:14px;padding:15px;margin-top:15px;min-height:64px;line-height:1.5;text-align:left}
+.small{font-size:12px;color:#9abbd0;line-height:1.6;margin-top:16px}
+</style>
+</head>
+<body><main>
+<div class="tag">PERSONAL VOICE ASSISTANT</div><div class="orb"></div>
+<h1>J.A.R.V.I.S.</h1>
+<div class="status" id="status">Ready</div>
+<button id="test">🔊 Test voice</button>
+<button id="listen">🎙️ Baat karo</button>
+<input id="typed" placeholder="Yahan message type karo...">
+<button id="send">Send & speak</button>
+<div class="reply" id="reply">Namaste! Pehle “Test voice” dabao. Main ek basic demo hoon.</div>
+<div class="small">Voice test ke liye pehle Test voice dabao. Mic ke liye Chrome ko microphone permission do. Agar mic kaam na kare, neeche type karke Send & speak dabao.</div>
+</main>
+<script>
+const statusEl=document.getElementById('status'),replyEl=document.getElementById('reply');
+function speak(text){
+ replyEl.textContent=text;
+ if(!('speechSynthesis' in window)){statusEl.textContent='Is browser mein voice output supported nahi.';return;}
+ window.speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.92;
+ const vs=window.speechSynthesis.getVoices();
+ const v=vs.find(x=>/female|heera|priya|neerja/i.test(x.name))||vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith('hi'));
+ if(v)u.voice=v;
+ u.onstart=()=>statusEl.textContent='JARVIS bol raha hai...';
+ u.onend=()=>statusEl.textContent='Ready';
+ u.onerror=()=>statusEl.textContent='Voice error. Phone Text-to-speech settings check karo.';
+ window.speechSynthesis.speak(u);
+}
+function answer(raw){
+ const t=raw.toLowerCase();
+ if(t.includes('time')||t.includes('समय')||t.includes('टाइम')) return speak('Abhi '+new Date().toLocaleTimeString('hi-IN',{hour:'numeric',minute:'2-digit'})+' baj rahe hain.');
+ if(t.includes('date')||t.includes('तारीख')) return speak('Aaj '+new Date().toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})+' hai.');
+ if(t.includes('hello')||t.includes('नमस्ते')||t.includes('हेलो')) return speak('Hello! Main JARVIS hoon. Batao, main kya madad kar sakta hoon?');
+ if(t.includes('youtube')){speak('YouTube kholne ke liye browser mein jao.');return;}
+ if(t.includes('google')){speak('Google kholne ke liye browser mein jao.');return;}
+ speak('Maine suna: '+raw+'. Abhi mera AI brain connect nahi hai. Main basic demo hoon.');
+}
+document.getElementById('test').onclick=()=>speak('Namaste! Main JARVIS hoon. Ab meri awaaz test ho rahi hai.');
+document.getElementById('send').onclick=()=>{const s=document.getElementById('typed').value.trim();if(s)answer(s);else speak('Pehle message type karo.');};
+document.getElementById('listen').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){statusEl.textContent='Mic recognition is not supported here. Neeche type karke Send & speak dabao.';return;}
+ const r=new SR();r.lang='hi-IN';r.interimResults=false;r.maxAlternatives=1;
+ r.onstart=()=>statusEl.textContent='Sun raha hoon...';
+ r.onresult=e=>{const s=e.results[0][0].transcript;statusEl.textContent='Tumne kaha: '+s;answer(s);};
+ r.onerror=e=>statusEl.textContent='Mic error: '+e.error+'. Chrome site permission mein Microphone Allow karo.';
+ r.start();
+};
+if('speechSynthesis' in window)window.speechSynthesis.getVoices();
+</script></body></html>
